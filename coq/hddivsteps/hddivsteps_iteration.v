@@ -101,28 +101,24 @@ Proof.
   change (inject_Z 2) with (2:Q). field.
 Qed.
 
-Lemma Q_unit_step : forall z u n, (0 < u)%Z ->
-  inject_Z z/(inject_Z u*s^(Z.of_nat (S n))) ==
-  (inject_Z z/(inject_Z u*s^(Z.of_nat n)))/s.
+Lemma Q_unit_step : forall z u n, (0 < u)%Q ->
+  inject_Z z/(u*s^(Z.of_nat (S n))) ==
+  (inject_Z z/(u*s^(Z.of_nat n)))/s.
 Proof.
   intros z u n Hu. rewrite Qpower_nat_succ.
-  assert (HuQ : 0 < inject_Z u).
-  { change (inject_Z 0 < inject_Z u). rewrite <- Zlt_Qlt. exact Hu. }
-  assert (Hunz : ~ inject_Z u == 0) by (apply Qnot_eq_sym,Qlt_not_eq; exact HuQ).
+  assert (Hunz : ~ u == 0) by (apply Qnot_eq_sym,Qlt_not_eq; exact Hu).
   assert (Hsp : 0 < s^(Z.of_nat n)) by (apply Qpower_0_lt; exact s_pos).
   assert (Hsnz : ~ s^(Z.of_nat n) == 0) by (apply Qnot_eq_sym,Qlt_not_eq; exact Hsp).
   field. repeat split; try assumption; apply s_nonzero.
 Qed.
 
-Lemma Q_half_step : forall z u n, (0 < u)%Z -> Z.Even z ->
-  inject_Z (z/2)/(inject_Z u*s^(Z.of_nat (S n))) ==
-  (inject_Z z/(inject_Z u*s^(Z.of_nat n)))/(2*s).
+Lemma Q_half_step : forall z u n, (0 < u)%Q -> Z.Even z ->
+  inject_Z (z/2)/(u*s^(Z.of_nat (S n))) ==
+  (inject_Z z/(u*s^(Z.of_nat n)))/(2*s).
 Proof.
   intros z u n Hu Hz. rewrite inject_half by exact Hz.
   rewrite Qpower_nat_succ.
-  assert (HuQ : 0 < inject_Z u).
-  { change (inject_Z 0 < inject_Z u). rewrite <- Zlt_Qlt. exact Hu. }
-  assert (Hunz : ~ inject_Z u == 0) by (apply Qnot_eq_sym,Qlt_not_eq; exact HuQ).
+  assert (Hunz : ~ u == 0) by (apply Qnot_eq_sym,Qlt_not_eq; exact Hu).
   assert (Hsp : 0 < s^(Z.of_nat n)) by (apply Qpower_0_lt; exact s_pos).
   assert (Hsnz : ~ s^(Z.of_nat n) == 0) by (apply Qnot_eq_sym,Qlt_not_eq; exact Hsp).
   field. repeat split; try assumption; try apply s_nonzero.
@@ -182,14 +178,14 @@ Proof.
   rewrite <- Z.even_spec,Z.even_sub,!Zeven.Zeven_odd_bool,Hgo,Hf. reflexivity.
 Qed.
 
-Lemma stability_step : forall n st u, (0 < u)%Z ->
+Lemma stability_step : forall n st u, (0 < u)%Q ->
   Z.Odd (hddivsteps.f st) -> Z.Odd (hddivsteps.delta st) ->
   W (i st)
-    (inject_Z (hddivsteps.f st)/(inject_Z u*s^(Z.of_nat n)))
-    (inject_Z (hddivsteps.g st)/(inject_Z u*s^(Z.of_nat n))) ->
+    (inject_Z (hddivsteps.f st)/(u*s^(Z.of_nat n)))
+    (inject_Z (hddivsteps.g st)/(u*s^(Z.of_nat n))) ->
   W (i (hddivsteps.step st))
-    (inject_Z (hddivsteps.f (hddivsteps.step st))/(inject_Z u*s^(Z.of_nat (S n))))
-    (inject_Z (hddivsteps.g (hddivsteps.step st))/(inject_Z u*s^(Z.of_nat (S n)))).
+    (inject_Z (hddivsteps.f (hddivsteps.step st))/(u*s^(Z.of_nat (S n))))
+    (inject_Z (hddivsteps.g (hddivsteps.step st))/(u*s^(Z.of_nat (S n)))).
 Proof.
   intros n st u Hu Hf Hd HW. destruct (Z.even (hddivsteps.g st)) eqn:Hg.
   - assert (Ei := i_step_even st Hd Hg).
@@ -238,12 +234,12 @@ Proof.
         rewrite inject_Z_plus,Q_add_div in Ehalf. symmetry. exact Ehalf.
 Qed.
 
-Lemma stability_iter : forall n st u, (0 < u)%Z ->
+Lemma stability_iter : forall n st u, (0 < u)%Q ->
   Z.Odd (hddivsteps.f st) -> Z.Odd (hddivsteps.delta st) ->
-  W (i st) (inject_Z (hddivsteps.f st)/inject_Z u) (inject_Z (hddivsteps.g st)/inject_Z u) ->
+  W (i st) (inject_Z (hddivsteps.f st)/u) (inject_Z (hddivsteps.g st)/u) ->
   W (i (Nat.iter n hddivsteps.step st))
-    (inject_Z (hddivsteps.f (Nat.iter n hddivsteps.step st))/(inject_Z u*s^(Z.of_nat n)))
-    (inject_Z (hddivsteps.g (Nat.iter n hddivsteps.step st))/(inject_Z u*s^(Z.of_nat n))).
+    (inject_Z (hddivsteps.f (Nat.iter n hddivsteps.step st))/(u*s^(Z.of_nat n)))
+    (inject_Z (hddivsteps.g (Nat.iter n hddivsteps.step st))/(u*s^(Z.of_nat n))).
 Proof.
   induction n as [|n IH]; intros st u Hu Hf Hd HW.
   - simpl. eapply W_proper; [| |exact HW]; rewrite Qmult_1_r; reflexivity.
@@ -253,13 +249,13 @@ Proof.
     + apply IH; assumption.
 Qed.
 
-Lemma iteration_stability : forall n f g u, (0 < u)%Z -> Z.Odd f ->
-  hull H1 (inject_Z f/inject_Z u) (inject_Z g/inject_Z u) ->
+Lemma iteration_stability : forall n f g u, (0 < u)%Q -> Z.Odd f ->
+  hull H1 (inject_Z f/u) (inject_Z g/u) ->
   W (i (Nat.iter n hddivsteps.step (hddivsteps.init f g)))
     (inject_Z (hddivsteps.f (Nat.iter n hddivsteps.step (hddivsteps.init f g)))/
-      (inject_Z u*s^(Z.of_nat n)))
+      (u*s^(Z.of_nat n)))
     (inject_Z (hddivsteps.g (Nat.iter n hddivsteps.step (hddivsteps.init f g)))/
-      (inject_Z u*s^(Z.of_nat n))).
+      (u*s^(Z.of_nat n))).
 Proof.
   intros n f g u Hu Hf H. apply stability_iter.
   - exact Hu.
@@ -272,16 +268,16 @@ Qed.
 Lemma init_delta_odd : forall f g, Z.Odd (hddivsteps.delta (hddivsteps.init f g)).
 Proof. intros. exists 0%Z. reflexivity. Qed.
 
-Lemma inject_Z_pos : forall u, (0 < u)%Z -> 0 < inject_Z u.
+Lemma inject_Z_pos : forall z, (0 < z)%Z -> 0 < inject_Z z.
 Proof.
-  intros u Hu. change (inject_Z 0 < inject_Z u). rewrite <- Zlt_Qlt. exact Hu.
+  intros z Hz. change (inject_Z 0 < inject_Z z). rewrite <- Zlt_Qlt. exact Hz.
 Qed.
 
-Lemma scale_pos : forall u n, (0 < u)%Z ->
-  0 < inject_Z u*s^(Z.of_nat n).
+Lemma scale_pos : forall u n, (0 < u)%Q ->
+  0 < u*s^(Z.of_nat n).
 Proof.
   intros u n Hu. apply Qmult_lt_0_compat.
-  - apply inject_Z_pos. exact Hu.
+  - exact Hu.
   - apply Qpower_0_lt. exact s_pos.
 Qed.
 
@@ -312,12 +308,12 @@ Proof.
     + left. apply i_step_odd_neg; assumption.
 Qed.
 
-Lemma iteration_size_bound_nonneg : forall m f g u, (0 < u)%Z -> Z.Odd f ->
-  hull H1 (inject_Z f/inject_Z u) (inject_Z g/inject_Z u) ->
+Lemma iteration_size_bound_nonneg : forall m f g u, (0 < u)%Q -> Z.Odd f ->
+  hull H1 (inject_Z f/u) (inject_Z g/u) ->
   (forall k, (k <= m)%nat ->
     hddivsteps.g (Nat.iter k hddivsteps.step (hddivsteps.init f g)) <> 0%Z) ->
   (0 <= i (Nat.iter m hddivsteps.step (hddivsteps.init f g)))%Z ->
-  C < inject_Z u*s^(Z.of_nat m +
+  C < u*s^(Z.of_nat m +
     delta_offset (i (Nat.iter m hddivsteps.step (hddivsteps.init f g)))).
 Proof.
   intros m f g u Hu Hf H Hnz Hi.
@@ -330,18 +326,18 @@ Proof.
     s^(Z.of_nat m)*s^(i (Nat.iter m hddivsteps.step (hddivsteps.init f g)))).
   { apply Qpower_plus. apply s_nonzero. }
   rewrite Ep.
-  assert (E : inject_Z u*(s^(Z.of_nat m)*
+  assert (E : u*(s^(Z.of_nat m)*
     s^(i (Nat.iter m hddivsteps.step (hddivsteps.init f g)))) ==
-    (inject_Z u*s^(Z.of_nat m))*
+    (u*s^(Z.of_nat m))*
     s^(i (Nat.iter m hddivsteps.step (hddivsteps.init f g)))) by ring.
   rewrite E. exact HL.
 Qed.
 
-Lemma iteration_size_bound : forall m f g u, (0 < u)%Z -> Z.Odd f ->
-  hull H1 (inject_Z f/inject_Z u) (inject_Z g/inject_Z u) ->
+Lemma iteration_size_bound : forall m f g u, (0 < u)%Q -> Z.Odd f ->
+  hull H1 (inject_Z f/u) (inject_Z g/u) ->
   (forall k, (k <= m)%nat ->
     hddivsteps.g (Nat.iter k hddivsteps.step (hddivsteps.init f g)) <> 0%Z) ->
-  C < inject_Z u*s^(Z.of_nat m +
+  C < u*s^(Z.of_nat m +
     delta_offset (i (Nat.iter m hddivsteps.step (hddivsteps.init f g)))).
 Proof.
   induction m as [|m IH]; intros f g u Hu Hf H Hnz.
@@ -376,11 +372,11 @@ Proof.
   - exact s_lt_1.
 Qed.
 
-Lemma iteration_size_bound_simplified : forall m f g u, (0 < u)%Z -> Z.Odd f ->
-  hull H1 (inject_Z f/inject_Z u) (inject_Z g/inject_Z u) ->
+Lemma iteration_size_bound_simplified : forall m f g u, (0 < u)%Q -> Z.Odd f ->
+  hull H1 (inject_Z f/u) (inject_Z g/u) ->
   (forall k, (k <= m)%nat ->
     hddivsteps.g (Nat.iter k hddivsteps.step (hddivsteps.init f g)) <> 0%Z) ->
-  C < inject_Z u*s^(Z.of_nat m).
+  C < u*s^(Z.of_nat m).
 Proof.
   intros m f g u Hu Hf H Hnz.
   pose proof (iteration_size_bound m f g u Hu Hf H Hnz) as Hfull.
@@ -391,13 +387,12 @@ Proof.
     s^(Z.of_nat m)*s^(delta_offset i)).
   { apply Qpower_plus. apply s_nonzero. }
   rewrite Ep in Hfull.
-  assert (Hscale0 : 0 <= inject_Z u*s^(Z.of_nat m)).
+  assert (Hscale0 : 0 <= u*s^(Z.of_nat m)).
   { apply Qlt_le_weak. apply scale_pos. exact Hu. }
   assert (Hmul := Qmult_le_compat_r _ _ _ (proj2 Hoff) Hscale0).
-  assert (E1 : s^(delta_offset i)*(inject_Z u*s^(Z.of_nat m)) ==
-    inject_Z u*(s^(Z.of_nat m)*s^(delta_offset i))) by ring.
-  assert (E2 : 1*(inject_Z u*s^(Z.of_nat m)) ==
-    inject_Z u*s^(Z.of_nat m)) by ring.
+  assert (E1 : s^(delta_offset i)*(u*s^(Z.of_nat m)) ==
+    u*(s^(Z.of_nat m)*s^(delta_offset i))) by ring.
+  assert (E2 : 1*(u*s^(Z.of_nat m)) ==
+    u*s^(Z.of_nat m)) by ring.
   rewrite E1,E2 in Hmul. eapply Qlt_le_trans; eauto.
 Qed.
-
