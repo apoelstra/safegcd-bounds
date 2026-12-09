@@ -200,7 +200,7 @@ Lemma hull_proper : forall h x0 y0 x1 y1,
 Proof.
   intros h x0 y0 x1 y1 Hx Hy H.
   induction H as [|i h Hi Hh IH]; constructor.
-  - unfold satisfies in *.
+  - unfold satisfies in *. 
     assert (He : inject_Z (si_a i)*x0+inject_Z(si_b i)*y0 ==
                  inject_Z (si_a i)*x1+inject_Z(si_b i)*y1)
       by (rewrite Hx,Hy; reflexivity).

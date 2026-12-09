@@ -1,8 +1,8 @@
 # Coq proof of bounds on divsteps iterations in safegcd
 
-This directory contains Coq proofs that establish upper bounds on the number of iterations needed for divsteps and hddivsteps to cover 256-bit input values.
+This directory contains Coq proofs that establish upper bounds on the number of iterations needed for divsteps and hddivsteps to cover 256-bit and 521-bit input values.
 The `divsteps` directory contains the proof that 724 iterations of `divstep` is sufficient for 256-bit inputs. 
-The `hddivsteps` directory contains the proof that 590 iterations of `hddivstep` is sufficient for 256-bit inputs. 
+The `hddivsteps` directory proves a generic rational-contraction bound and specializes it through `hddivsteps_gcd_bits` to 590 iterations for 256-bit inputs and 1201 iterations for 521-bit inputs. The final theorems are derived from that generic proof; no concrete 590-step or 1201-step hddivsteps computation is run.
 
 ## Building
 
@@ -16,11 +16,9 @@ $ coq_makefile -f _CoqProject -o Makefile
 $ make -j2
 ```
 
-Then wait for about 2.5 days or so.
-
 ## Results
 
-The `divsteps/divsteps724_proof.v` or `hddivsteps/hddivsteps590_proof.v` file contains the final proofs of this development.
+The final proofs of this development are in `divsteps/divsteps724_proof.v`, `hddivsteps/hddivsteps590_proof.v`, and `hddivsteps/hddivsteps1201_proof.v`.
 During the build these files will each print three variants of the main theorem and then print any assumptions that these theorems depend on.
 For example, when building the `hddivsteps` project, the following output should be printed:
 
@@ -28,8 +26,7 @@ For example, when building the `hddivsteps` project, the following output should
 hddivsteps590_gcd
      : forall f g : Z,
        Z.Odd f ->
-       (f <=
-        116598219975581070071883298065196158969310383137833836574946009125721210552002)%Z ->
+       (f <= 2 ^ 256)%Z ->
        (0 <= g <= f)%Z ->
        Znumtheory.Zis_gcd f g
          (hddivsteps.f (N.iter 590 hddivsteps.step (hddivsteps.init f g)))
@@ -37,8 +34,7 @@ Closed under the global context
 hddivsteps590_inverse
      : forall f g : Z,
        Z.Odd f ->
-       (f <=
-        116598219975581070071883298065196158969310383137833836574946009125721210552002)%Z ->
+       (f <= 2 ^ 256)%Z ->
        (0 <= g <= f)%Z ->
        Znumtheory.rel_prime f g ->
        let st := N.iter 590 hddivsteps.step (hddivsteps.init f g) in
@@ -49,8 +45,7 @@ hddivsteps590_prime_inverse
      : forall f g : Z,
        Z.Odd f ->
        Znumtheory.prime f ->
-       (g < f <=
-        116598219975581070071883298065196158969310383137833836574946009125721210552002)%Z ->
+       (g < f <= 2 ^ 256)%Z ->
        let st := N.iter 590 hddivsteps.step (hddivsteps.init f g) in
        (g = 0%Z -> hddivsteps.d st = 0%Z) /\
        ((0 < g)%Z ->
@@ -59,11 +54,13 @@ hddivsteps590_prime_inverse
 Closed under the global context
 ```
 
-The first theorem concludes under the conditions that `f` is odd, bounded and `0 <= g <= f`, that the `hddivsteps.f` field of the state after iterating `hddivsteps.step` 590 times from the `hddivsteps.init f g` state is a GCD of `f` and `g`.
+The 1201 specialization in `hddivsteps/hddivsteps1201_proof.v` is analogous, using the `2^521` bound and `N.iter 1201` in all three public theorems.
 
-The second theorem concludes under the conditions that `f` is odd, bounded and `0 <= g <= f`, `f` and `g` are relatively prime, and `st` is the state after iterating `hddivsteps.step` 590 times from the `hddivsteps.init f g`, that the absolute value of the `hddivsteps.f` field of `st` is 1 and that the product of the `hddivsteps.d` field of `st`, the `hddivsteps.f` field of `st`, and `g` equals `1` modulo `f`.
+The first theorem concludes under the conditions that `f` is odd, bounded by `2^256` and `0 <= g <= f`, that the `hddivsteps.f` field of the state after iterating `hddivsteps.step` 590 times from the `hddivsteps.init f g` state is a GCD of `f` and `g`.
 
-The thrid theorem states under the conditions that `f` is odd, prime, and bounded and `g <= f` and `st` is the state after iterating `hddivsteps.step` 590 times from the `hddivsteps.init f g`, that
+The second theorem concludes under the conditions that `f` is odd, bounded by `2^256` and `0 <= g <= f`, `f` and `g` are relatively prime, and `st` is the state after iterating `hddivsteps.step` 590 times from the `hddivsteps.init f g`, that the absolute value of the `hddivsteps.f` field of `st` is 1 and that the product of the `hddivsteps.d` field of `st`, the `hddivsteps.f` field of `st`, and `g` equals `1` modulo `f`.
+
+The thrid theorem states under the conditions that `f` is odd, prime, and `g < f <= 2^256` and `st` is the state after iterating `hddivsteps.step` 590 times from the `hddivsteps.init f g`, that
 1. if `g = 0` then the `hddivsteps.d` field `st` is 0.
 2. if `0 < g` then the absolute value of the `hddivsteps.f` field of `st` is 1 and that the product of the `hddivsteps.d` field of `st`, the `hddivsteps.f` field of `st`, and `g` equals `1` modulo `f`.
 
