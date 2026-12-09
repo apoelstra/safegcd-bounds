@@ -396,4 +396,3 @@ Proof.
     u*s^(Z.of_nat m)) by ring.
   rewrite E1,E2 in Hmul. eapply Qlt_le_trans; eauto.
 Qed.
-
