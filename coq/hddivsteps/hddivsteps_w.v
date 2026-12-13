@@ -3,77 +3,6 @@ Require Import hddivsteps_cert hddivsteps_data.
 Local Open Scope Z_scope.
 Local Open Scope Q_scope.
 
-Lemma Qpower_nat_succ : forall a n,
-  a^(Z.of_nat (S n)) == a * a^(Z.of_nat n).
-Proof.
-  intros a n. destruct (Qeq_dec a 0) as [Hz|Ha].
-  - rewrite Hz, !Qpower_0 by lia. ring.
-  - replace (Z.of_nat (S n)) with (1+Z.of_nat n)%Z by lia.
-    rewrite (Qpower_plus a 1 (Z.of_nat n) Ha), Qpower_1_r. reflexivity.
-Qed.
-
-Lemma Qpower_nat_add : forall a n m, ~ a == 0 ->
-  a^(Z.of_nat (n+m)) == a^(Z.of_nat n) * a^(Z.of_nat m).
-Proof.
-  intros a n m Ha. rewrite Nat2Z.inj_add. apply Qpower_plus; exact Ha.
-Qed.
-
-Lemma Qpower_add2 : forall a m, ~ a == 0 ->
-  a^(m+2) == a^m * a^2.
-Proof. intros. apply Qpower_plus; assumption. Qed.
-
-Lemma Qpower_one : forall z, (1:Q)^z == 1.
-Proof.
-  intros [|p|p].
-  - apply Qpower_0_r.
-  - apply Qpower_positive_1.
-  - cbn [Qpower]. rewrite Qpower_positive_1. reflexivity.
-Qed.
-
-Lemma Qpower_nat_base_le : forall a b n,
-  0 <= a -> a <= b -> a^(Z.of_nat n) <= b^(Z.of_nat n).
-Proof.
-  intros a b n Ha Hab. induction n as [|n IH].
-  - rewrite !Qpower_0_r. apply Qle_refl.
-  - assert (Ha' : 0 <= a^(Z.of_nat n)) by (apply Qpower_0_le; exact Ha).
-    assert (Hb : 0 <= b^(Z.of_nat n)) by (apply Qpower_0_le; lra).
-    rewrite (Qpower_nat_succ a n), (Qpower_nat_succ b n).
-    apply (Qmult_le_compat_nonneg a b _ _ (conj Ha Hab) (conj Ha' IH)).
-Qed.
-
-Lemma Qpower_nat_base_lt : forall a b n,
-  0 <= a -> a < b -> a^(Z.of_nat (S n)) < b^(Z.of_nat (S n)).
-Proof.
-  intros a b n Ha Hab. induction n as [|n IH].
-  - change (a^(1:Z) < b^(1:Z)). rewrite !Qpower_1_r. exact Hab.
-  - assert (Hb : 0 < b) by lra.
-    rewrite (Qpower_nat_succ a (S n)), (Qpower_nat_succ b (S n)).
-    assert (Hpa : 0 <= a^(Z.of_nat (S n))) by (apply Qpower_0_le; exact Ha).
-    assert (Hpb : 0 < b^(Z.of_nat (S n))) by (apply Qpower_0_lt; exact Hb).
-    apply (Qmult_lt_compat_nonneg a b _ _ (conj Ha Hab) (conj Hpa IH)).
-Qed.
-
-Lemma Qpower_nat_root_le : forall a b n,
-  0 <= a -> 0 <= b ->
-  a^(Z.of_nat (S n)) <= b^(Z.of_nat (S n)) -> a <= b.
-Proof.
-  intros a b n Ha Hb H.
-  destruct (Qlt_le_dec b a) as [Hlt|Hle]; [|exact Hle].
-  assert (Hpow := Qpower_nat_base_lt b a n Hb Hlt).
-  lra.
-Qed.
-
-Lemma Qpower_nat_le_one : forall a n,
-  0 <= a -> a <= 1 -> a^(Z.of_nat n) <= 1.
-Proof.
-  intros a n Ha Ha1.
-  assert (H := Qpower_nat_base_le a 1 n Ha Ha1).
-  rewrite Qpower_one in H. exact H.
-Qed.
-
-Lemma Qpower_nat_pos : forall a n, 0 < a -> 0 < a^(Z.of_nat n).
-Proof. intros. apply Qpower_0_lt. assumption. Qed.
-
 Lemma Qpower_N_succ : forall a (n:N),
   a^(Z.of_N (N.succ n)) == a * a^(Z.of_N n).
 Proof.
@@ -87,6 +16,18 @@ Lemma Qpower_N_add : forall a (n m:N), ~ a == 0 ->
   a^(Z.of_N (n+m)) == a^(Z.of_N n) * a^(Z.of_N m).
 Proof.
   intros a n m Ha. rewrite N2Z.inj_add. apply Qpower_plus; exact Ha.
+Qed.
+
+Lemma Qpower_add2 : forall a m, ~ a == 0 ->
+  a^(m+2) == a^m * a^2.
+Proof. intros. apply Qpower_plus; assumption. Qed.
+
+Lemma Qpower_one : forall z, (1:Q)^z == 1.
+Proof.
+  intros [|p|p].
+  - apply Qpower_0_r.
+  - apply Qpower_positive_1.
+  - cbn [Qpower]. rewrite Qpower_positive_1. reflexivity.
 Qed.
 
 Lemma Qpower_N_base_le : forall a b (n:N),
