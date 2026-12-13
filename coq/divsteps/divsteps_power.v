@@ -1,4 +1,4 @@
-Require Import ZArith QArith Qpower Lqa Lra Field Psatz.
+Require Import ZArith NArith QArith Qpower Lqa Lra Field Psatz.
 Require Import divsteps_def divsteps divsteps_cert divsteps_w.
 Local Open Scope Z_scope.
 Local Open Scope Q_scope.
@@ -81,6 +81,43 @@ Proof.
   - rewrite (Qpower_nat_add a (d*b)%nat 1%nat Ha0). cbn [Z.of_nat].
     rewrite Qpower_1_r, Qmult_assoc. rewrite <- (Qpower_nat_mul x k b), <- (Qpower_nat_mul a d b), <- Qmult_power.
     assert (Hcb := Qpower_nat_le_one (x^(Z.of_nat k)*a^(Z.of_nat d)) b HC0 HC).
+    assert (Hmul := Qmult_le_compat_r _ _ a Hcb Ha). rewrite Qmult_1_l in Hmul. exact Hmul.
+Qed.
+
+Lemma Qpower_N_mul : forall a (m n:N),
+  (a^(Z.of_N m))^(Z.of_N n) == a^(Z.of_N (m*n)).
+Proof. intros a m n. rewrite N2Z.inj_mul. symmetry. apply Qpower_mult. Qed.
+
+Lemma Qpower_N_exp_le : forall a (m n:N), ~ a == 0 -> 0 <= a -> a <= 1 ->
+  (Z.of_N m <= Z.of_N n)%Z -> a^(Z.of_N n) <= a^(Z.of_N m).
+Proof.
+  intros a m n Ha0 Ha Ha1 Hmn. apply N2Z.inj_le in Hmn.
+  replace n with (m+(n-m))%N at 1 by lia.
+  rewrite Qpower_N_add by exact Ha0.
+  assert (Hp0 : 0 <= a^(Z.of_N m)) by (apply Qpower_0_le; exact Ha).
+  assert (Hp1 : a^(Z.of_N (n-m)) <= 1) by (apply Qpower_N_le_one; assumption).
+  assert (Hmul := Qmult_le_compat_r _ _ _ Hp1 Hp0). rewrite Qmult_1_l in Hmul.
+  rewrite (Qmult_comm (a^(Z.of_N m)) (a^(Z.of_N (n-m)))). exact Hmul.
+Qed.
+
+Lemma Qpower_N_raise_le : forall x a (k d b n:N), ~ a == 0 -> 0 <= a -> a <= 1 -> 0 <= x ->
+  x^(Z.of_N k)*a^(Z.of_N d) <= 1 ->
+  (Z.of_N d*Z.of_N b+1 <= Z.of_N k*Z.of_N n)%Z ->
+  (x^(Z.of_N b)*a^(Z.of_N n))^(Z.of_N k) <= a.
+Proof.
+  intros x a k d b n Ha0 Ha Ha1 Hx HC Hbn.
+  assert (HC0 : 0 <= x^(Z.of_N k)*a^(Z.of_N d)) by (apply Qmult_le_0_compat; apply Qpower_0_le; assumption).
+  rewrite <- (N2Z.inj_mul d b) in Hbn. change (1%Z) with (Z.of_N 1%N) in Hbn.
+  rewrite <- (N2Z.inj_add (d*b) 1%N), <- (N2Z.inj_mul k n) in Hbn.
+  assert (Hexp := Qpower_N_exp_le a (d*b+1)%N (k*n)%N Ha0 Ha Ha1 Hbn).
+  rewrite Qmult_power, !Qpower_N_mul. replace (b*k)%N with (k*b)%N by lia. replace (n*k)%N with (k*n)%N by lia.
+  eapply Qle_trans.
+  - apply Qmult_le_compat_nonneg.
+    + split; [apply Qpower_0_le; exact Hx|apply Qle_refl].
+    + split; [apply Qpower_0_le; exact Ha|exact Hexp].
+  - rewrite (Qpower_N_add a (d*b)%N 1%N Ha0). cbn [Z.of_N].
+    rewrite Qpower_1_r, Qmult_assoc. rewrite <- (Qpower_N_mul x k b), <- (Qpower_N_mul a d b), <- Qmult_power.
+    assert (Hcb := Qpower_N_le_one (x^(Z.of_N k)*a^(Z.of_N d)) b HC0 HC).
     assert (Hmul := Qmult_le_compat_r _ _ a Hcb Ha). rewrite Qmult_1_l in Hmul. exact Hmul.
 Qed.
 
