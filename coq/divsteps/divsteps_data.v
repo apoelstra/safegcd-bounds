@@ -1,5 +1,3 @@
-(* Generated mechanically from issue #4's 24 H1 base vertices and their negations
-   using exact rational arithmetic and primitive integer Farkas certificates. *)
 Require Import List ZArith QArith.
 
 Require Import divsteps_cert.
