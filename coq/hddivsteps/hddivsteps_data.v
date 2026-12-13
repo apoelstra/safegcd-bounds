@@ -1,6 +1,3 @@
-(* Generated mechanically from roconnor's 36 H1 base vertices and their negations
-   using exact rational arithmetic and primitive integer Farkas certificates. *)
-
 Require Import List ZArith QArith.
 
 Require Import hddivsteps_cert.

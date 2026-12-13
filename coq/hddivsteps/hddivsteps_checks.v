@@ -1,4 +1,3 @@
-(* Kernel checks for the mechanically generated exact rational certificates. *)
 Require Import List QArith.
 Require Import hddivsteps_cert hddivsteps_data.
 
