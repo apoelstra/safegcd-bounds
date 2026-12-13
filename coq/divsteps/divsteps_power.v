@@ -40,8 +40,8 @@ Lemma dyadic_lower_square : forall a (n : Z) l,
 Proof.
   intros a n l Hl H. assert (Hp : 0 <= a^n) by lra.
   replace (2*n)%Z with (n*2)%Z by ring. rewrite Qpower_mult.
-  change (2%Z) with (Z.of_nat (S 1)). rewrite !Qpower_nat_succ.
-  cbn [Z.of_nat]. rewrite !Qpower_0_r. ring_simplify.
+  change (2%Z) with (Z.of_N (N.succ 1%N)). rewrite !Qpower_N_succ.
+  cbn [Z.of_N]. ring_simplify.
   apply Qmult_le_compat_nonneg; split; assumption.
 Qed.
 
@@ -51,37 +51,8 @@ Proof.
   intros a n u H. rewrite <- H.
   replace (2*n)%Z with (n*2)%Z by ring.
   rewrite Qpower_mult.
-  change (2%Z) with (Z.of_nat (S 1)).
-  rewrite !Qpower_nat_succ. cbn [Z.of_nat]. rewrite !Qpower_0_r. ring.
-Qed.
-
-Lemma Qpower_nat_mul : forall a m n, (a^(Z.of_nat m))^(Z.of_nat n) == a^(Z.of_nat (m*n)).
-Proof. intros a m n. rewrite Nat2Z.inj_mul. symmetry. apply Qpower_mult. Qed.
-
-Lemma Qpower_nat_exp_le : forall a m n, ~ a == 0 -> 0 <= a -> a <= 1 -> (m <= n)%nat -> a^(Z.of_nat n) <= a^(Z.of_nat m).
-Proof.
-  intros a m n Ha0 Ha Ha1 Hmn. replace n with (m+(n-m))%nat at 1 by lia.
-  rewrite Qpower_nat_add by exact Ha0.
-  assert (Hp0 : 0 <= a^(Z.of_nat m)) by (apply Qpower_0_le; exact Ha).
-  assert (Hp1 : a^(Z.of_nat (n-m)) <= 1) by (apply Qpower_nat_le_one; assumption).
-  assert (Hmul := Qmult_le_compat_r _ _ _ Hp1 Hp0). rewrite Qmult_1_l in Hmul.
-  rewrite (Qmult_comm (a^(Z.of_nat m)) (a^(Z.of_nat (n-m)))). exact Hmul.
-Qed.
-
-Lemma Qpower_nat_raise_le : forall x a k d b n, ~ a == 0 -> 0 <= a -> a <= 1 -> 0 <= x -> x^(Z.of_nat k) * a^(Z.of_nat d) <= 1 -> (d*b+1 <= k*n)%nat -> (x^(Z.of_nat b)*a^(Z.of_nat n))^(Z.of_nat k) <= a.
-Proof.
-  intros x a k d b n Ha0 Ha Ha1 Hx HC Hbn.
-  assert (HC0 : 0 <= x^(Z.of_nat k)*a^(Z.of_nat d)) by (apply Qmult_le_0_compat; apply Qpower_0_le; assumption).
-  assert (Hexp := Qpower_nat_exp_le a (d*b+1)%nat (k*n)%nat Ha0 Ha Ha1 Hbn).
-  rewrite Qmult_power, !Qpower_nat_mul. replace (b*k)%nat with (k*b)%nat by lia. replace (n*k)%nat with (k*n)%nat by lia.
-  eapply Qle_trans.
-  - apply Qmult_le_compat_nonneg.
-    + split; [apply Qpower_0_le; exact Hx|apply Qle_refl].
-    + split; [apply Qpower_0_le; exact Ha|exact Hexp].
-  - rewrite (Qpower_nat_add a (d*b)%nat 1%nat Ha0). cbn [Z.of_nat].
-    rewrite Qpower_1_r, Qmult_assoc. rewrite <- (Qpower_nat_mul x k b), <- (Qpower_nat_mul a d b), <- Qmult_power.
-    assert (Hcb := Qpower_nat_le_one (x^(Z.of_nat k)*a^(Z.of_nat d)) b HC0 HC).
-    assert (Hmul := Qmult_le_compat_r _ _ a Hcb Ha). rewrite Qmult_1_l in Hmul. exact Hmul.
+  change (2%Z) with (Z.of_N (N.succ 1%N)).
+  rewrite !Qpower_N_succ. cbn [Z.of_N]. ring.
 Qed.
 
 Lemma Qpower_N_mul : forall a (m n:N),
@@ -387,42 +358,48 @@ Proof. apply Qlt_le_weak. exact db_contract_lt. Qed.
 Lemma dr_pos : 0 < dr.
 Proof. vm_compute. reflexivity. Qed.
 
-Lemma db_bits_power_bound_lt : forall b n : nat,
-  (Z.to_nat 11585%Z*b+1 <= 4096*n)%nat ->
-  (2:Q)^(Z.of_nat b)*s^(Z.of_nat n) < dr.
+Lemma db_bits_power_bound_lt : forall (b n : N),
+  (11585 * Z.of_N b + 1 <= 4096 * Z.of_N n)%Z ->
+  (2:Q)^(Z.of_N b)*s^(Z.of_N n) < dr.
 Proof.
   intros b n Hbn. assert (Hs0 : 0 <= s) by (vm_compute; discriminate).
   assert (Hs1 : s <= 1) by (vm_compute; discriminate).
   assert (Hsne : ~ s == 0) by (vm_compute; discriminate).
   assert (Hx : 0 <= (2:Q)) by lra.
-  assert (Hraise := Qpower_nat_raise_le (2:Q) s 4096 (Z.to_nat 11585%Z) b n
+  assert (Hraise := Qpower_N_raise_le (2:Q) s 4096%N 11585%N b n
     Hsne Hs0 Hs1 Hx db_contract Hbn).
-  assert (Hpowlt : ((2:Q)^(Z.of_nat b)*s^(Z.of_nat n))^(Z.of_nat 4096) < 1).
+  assert (Hpowlt : ((2:Q)^(Z.of_N b)*s^(Z.of_N n))^(Z.of_N 4096) < 1).
   { eapply Qle_lt_trans; [exact Hraise|exact s_lt_1]. }
-  change ((2:Q)^(Z.of_nat b)*s^(Z.of_nat n) < 1).
-  destruct (Qlt_le_dec ((2:Q)^(Z.of_nat b)*s^(Z.of_nat n)) 1) as [Hlt|Hge]; [exact Hlt|].
-  assert (Hpowge := Qpower_nat_base_le 1
-    ((2:Q)^(Z.of_nat b)*s^(Z.of_nat n)) 4096 (ltac:(lra)) Hge).
+  change ((2:Q)^(Z.of_N b)*s^(Z.of_N n) < 1).
+  destruct (Qlt_le_dec ((2:Q)^(Z.of_N b)*s^(Z.of_N n)) 1) as [Hlt|Hge]; [exact Hlt|].
+  assert (Hpowge := Qpower_N_base_le 1
+    ((2:Q)^(Z.of_N b)*s^(Z.of_N n)) 4096%N (ltac:(lra)) Hge).
   rewrite Qpower_one in Hpowge. lra.
 Qed.
 
-Lemma db_bits_power_bound : forall b n : nat,
-  (Z.to_nat 11585%Z*b+1 <= 4096*n)%nat ->
-  (2:Q)^(Z.of_nat b)*s^(Z.of_nat n) <= dr.
+Lemma db_bits_power_bound : forall (b n : N),
+  (11585 * Z.of_N b + 1 <= 4096 * Z.of_N n)%Z ->
+  (2:Q)^(Z.of_N b)*s^(Z.of_N n) <= dr.
 Proof. intros b n Hbn. apply Qlt_le_weak. exact (db_bits_power_bound_lt b n Hbn). Qed.
 
-Theorem divsteps_gcd_bits : forall f g b n,
-  Z.Odd f -> (0 <= g <= f)%Z -> (f <= 2^(Z.of_nat b))%Z ->
-  (Z.to_nat 11585%Z*b+1 <= 4096*n)%nat ->
-  let st := Nat.iter n divsteps.step (divsteps.init f g) in
-  divsteps.g st = 0%Z /\ Z.abs (divsteps.f st) = Z.gcd f g.
+Theorem divsteps_gcd_bits : forall (b : Z) (n : N),
+  (11585 * b + 1 <= 4096 * Z.of_N n)%Z ->
+  forall (f g : Z), Z.Odd f -> (f <= 2^b)%Z -> (0 <= g <= f)%Z ->
+  let st := N.iter n divsteps.step (divsteps.init f g) in
+  Znumtheory.Zis_gcd f g (divsteps.f st) /\ divsteps.g st = 0%Z.
 Proof.
-  intros f g b n Hodd Hgf HfM Hbn st.
-  assert (HM : (0 < 2^(Z.of_nat b))%Z) by (apply Z.pow_pos_nonneg; lia).
-  assert (Hscale := db_bits_power_bound_lt b n Hbn).
-  assert (Hb0 : (0 <= Z.of_nat b)%Z) by lia.
-  rewrite <- (Zpower_Qpower 2 (Z.of_nat b) Hb0) in Hscale.
-  unfold st. apply (divsteps_gcd f g (2^(Z.of_nat b)) n); assumption.
+  intros b n Hbn f g Hodd HfM Hgf st.
+  assert (Hb0 : (0 <= b)%Z).
+  { destruct (Z.lt_ge_cases b 0) as [Hb|Hb]; [|lia].
+    rewrite (Z.pow_neg_r 2 b Hb) in HfM.
+    assert (Hfpos : (0 < f)%Z) by (destruct Hodd as [k Hk]; lia).
+    lia. }
+  assert (HM : (0 < 2^b)%Z) by (apply Z.pow_pos_nonneg; lia).
+  assert (Hscale := db_bits_power_bound_lt (Z.to_N b) n).
+  rewrite Z2N.id in Hscale by exact Hb0.
+  specialize (Hscale Hbn).
+  rewrite <- (Zpower_Qpower 2 b Hb0) in Hscale.
+  unfold st. apply (divsteps_gcd f g (2^b) n); assumption.
 Qed.
 
 Check divsteps_gcd_bits.
